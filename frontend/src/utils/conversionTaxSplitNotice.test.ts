@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { conversionTaxSplitNotice, type PlaceOfSupplyChoice } from './gstStates';
+import { conversionTaxSplitNotice, showsServerTaxSplitWarning, type PlaceOfSupplyChoice } from './gstStates';
 
 /* Issue #1463, Naina's review of #1480: a quotation or proforma keeps no place of
    supply, so for a customer with no GSTIN it was CGST + SGST. Converted, the bill
@@ -55,5 +55,22 @@ describe('conversionTaxSplitNotice', () => {
     expect(conversionTaxSplitNotice({ ...base, ledgerGst: '29ABCDE1234F1Z0' })).toBeNull();
     expect(conversionTaxSplitNotice({ ...base, companyGst: null })).toBeNull();
     expect(conversionTaxSplitNotice({ ...base, companyGst: '' })).toBeNull();
+  });
+});
+
+describe('showsServerTaxSplitWarning', () => {
+  test('hides tax_split_changed when the bill has the quotation tax heads', () => {
+    expect(showsServerTaxSplitWarning('tax_split_changed', true, true)).toBe(false);
+    expect(showsServerTaxSplitWarning('tax_split_changed', false, false)).toBe(false);
+    expect(showsServerTaxSplitWarning('tax_split_changed', false, undefined)).toBe(false);
+  });
+
+  test('keeps it when the bill really has different heads', () => {
+    expect(showsServerTaxSplitWarning('tax_split_changed', false, true)).toBe(true);
+    expect(showsServerTaxSplitWarning('tax_split_changed', true, false)).toBe(true);
+  });
+
+  test('never touches other warnings', () => {
+    expect(showsServerTaxSplitWarning('expired', true, true)).toBe(true);
   });
 });

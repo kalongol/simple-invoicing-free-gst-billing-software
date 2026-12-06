@@ -260,3 +260,18 @@ export function conversionTaxSplitNotice({
     + `for this customer went to ${lastState}. The tax heads change; the total tax stays the same.`
   );
 }
+
+/**
+ * Whether the server's "tax split changed" warning on a quotation conversion should
+ * show. It compares the quotation with the customer's saved GSTIN, but the bill can
+ * end up with the quotation's own tax heads (the last bill's place of supply, or a
+ * hand pick, cancels the change), and then the warning would contradict the bill.
+ */
+export function showsServerTaxSplitWarning(
+  code: string,
+  billInterstate: boolean,
+  quotationInterstate: boolean | null | undefined,
+): boolean {
+  if (code !== 'tax_split_changed') return true;
+  return billInterstate !== (quotationInterstate ?? false);
+}

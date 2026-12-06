@@ -20,7 +20,7 @@ import { computeInvoiceTotals, computeLineTotal, gstHeads, priceColumnLabel, pri
 import { tcsLabel } from '../../utils/tcs';
 import { toIsoDate } from '../../utils/dateRanges';
 import { isInterstateSupply } from '../../utils/invoiceTax';
-import { LAST_BILL_PLACE_OF_SUPPLY_HINT, conversionTaxSplitNotice, isInterstatePlaceOfSupply, lastPlaceOfSupplyLookups, looksUpLastPlaceOfSupply, resolvePlaceOfSupply, showsLastBillHint, stalePlaceOfSupplyWarning, type PlaceOfSupplyChoice } from '../../utils/gstStates';
+import { LAST_BILL_PLACE_OF_SUPPLY_HINT, conversionTaxSplitNotice, isInterstatePlaceOfSupply, showsServerTaxSplitWarning, lastPlaceOfSupplyLookups, looksUpLastPlaceOfSupply, resolvePlaceOfSupply, showsLastBillHint, stalePlaceOfSupplyWarning, type PlaceOfSupplyChoice } from '../../utils/gstStates';
 import PlaceOfSupplyField from '../../components/PlaceOfSupplyField';
 import { createDueDateFormState, formatInvoiceDateLabel, resolveDueDate, type DueDateMode } from '../../utils/invoiceDueDate.ts';
 import { readInvoiceComposerPrefs, updateInvoiceComposerPrefs } from '../../utils/invoiceComposerPrefs.ts';
@@ -2483,7 +2483,7 @@ export default function InvoicesPage() {
                 Review it, scan any serials and save. This takes stock out, uses the next invoice number and closes the {conversion.document_type === 'proforma' ? 'proforma' : 'quotation'}.
               </p>
               {conversionSplitNotice ? (
-                <p className="muted-text" data-testid="quotation-conversion-tax-split">{conversionSplitNotice}</p>
+                <p className="muted-text conversion-tax-split-notice" data-testid="quotation-conversion-tax-split">{conversionSplitNotice}</p>
               ) : null}
               {conversionOutOfDate ? (
                 <div data-testid="quotation-conversion-out-of-date">
@@ -2496,7 +2496,7 @@ export default function InvoicesPage() {
                 </div>
               ) : null}
               {/* A discount lowered to the subtotal is said in the copy note under the totals (#1154). */}
-              {conversion.warnings.filter((warning) => warning.code !== 'discount_capped').map((warning) => (
+              {conversion.warnings.filter((warning) => warning.code !== 'discount_capped' && showsServerTaxSplitWarning(warning.code, composerInterstateSupply, conversion.quotation_interstate_supply)).map((warning) => (
                 <p key={`${warning.code}-${warning.message}`} className="field-warning" data-warning={warning.code}>
                   ⚠️ {warning.message}
                 </p>

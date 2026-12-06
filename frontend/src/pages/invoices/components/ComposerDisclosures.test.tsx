@@ -131,9 +131,11 @@ describe('composer layout, issue 1214', () => {
     const box = source.slice(at('data-testid="quotation-conversion-banner"'), at('{conversionOutOfDate ? ('));
     // The second paragraph: after "Review it, …", before any warning.
     expect(box.indexOf('Review it, scan any serials and save.')).toBeGreaterThan(-1);
-    expect(box.indexOf('<p className="muted-text" data-testid="quotation-conversion-tax-split">{conversionSplitNotice}</p>'))
+    expect(box.indexOf('<p className="muted-text conversion-tax-split-notice" data-testid="quotation-conversion-tax-split">{conversionSplitNotice}</p>'))
       .toBeGreaterThan(box.indexOf('Review it, scan any serials and save.'));
     expect(source).toContain('quotationInterstate: conversion.quotation_interstate_supply ?? false');
+    // The server's own tax_split_changed warning is hidden when the bill's heads equal the quotation's.
+    expect(source).toContain('showsServerTaxSplitWarning(warning.code, composerInterstateSupply, conversion.quotation_interstate_supply)');
     expect(source).toContain('lastBill: lastBillFound,');
     // A hand pick drops the hint but not the notice; a reset (after saving, or a cancel) drops both.
     const handPick = source.slice(at('<PlaceOfSupplyField'), at('hint={showsLastBillHint'));

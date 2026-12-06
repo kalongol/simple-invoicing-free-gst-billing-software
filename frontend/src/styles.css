@@ -3558,6 +3558,10 @@ a.invoice-row {
   border: 1px solid rgb(var(--rgb-info) / 0.08);
 }
 
+.summary-box .conversion-tax-split-notice {
+  margin-top: 0.5rem;
+}
+
 .summary-box__value {
   margin: 10px 0 0;
   font-size: 2rem;
@@ -11232,7 +11236,7 @@ a.ledger-chip:focus-visible {
   justify-items: end;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 1000px) {
   .invoice-row--dues,
   .invoice-row--dues:has(> .invoice-row__actions) {
     grid-template-columns: 1fr;
