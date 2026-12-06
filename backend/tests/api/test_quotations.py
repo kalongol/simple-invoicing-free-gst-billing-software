@@ -4,6 +4,7 @@ import json
 from datetime import date, timedelta
 
 import pytest
+from sqlalchemy import event
 from quotation_helpers import (
     GST_KA,
     GST_MH,
@@ -697,6 +698,46 @@ def test_list_names_the_live_invoice_and_keeps_the_history(setup):
     detail = ok(client.get(f"/api/quotations/{quote['id']}"))
     assert detail["converted_invoice_id"] is None
     assert detail["invoices"] == [{"id": first["id"], "invoice_number": first["invoice_number"], "status": "cancelled"}]
+
+
+def test_responses_carry_the_customer_as_saved_now(setup, db_session):
+    """Share on WhatsApp must reach the customer's current phone, not the copy (#1474)."""
+    client, ledger, product = setup
+    quote = create_quotation(client, ledger["id"], product["id"])
+    proforma = create_quotation(client, ledger["id"], product["id"], document_type="proforma")
+    create_quotation(client, ledger["id"], product["id"])
+
+    ok(client.put(f"/api/ledgers/{ledger['id']}", json={
+        "name": ledger["name"], "address": ledger["address"], "gst": ledger["gst"],
+        "phone_number": "9899999999", "email": "", "website": "", "bank_name": "",
+        "branch_name": "", "account_name": "", "account_number": "", "ifsc_code": "",
+    }))
+
+    for document in (quote, proforma):
+        detail = ok(client.get(f"/api/quotations/{document['id']}"))
+        assert detail["ledger"]["id"] == ledger["id"]
+        assert detail["ledger"]["phone_number"] == "9899999999"
+        # The printed document keeps the phone it was made with.
+        assert detail["ledger_phone"] == "9000000000"
+
+    engine = db_session.get_bind()
+    statements: list[str] = []
+
+    def record(conn, cursor, statement, parameters, context, executemany):
+        statements.append(statement)
+
+    event.listen(engine, "before_cursor_execute", record)
+    try:
+        listed = ok(client.get("/api/quotations/"))
+    finally:
+        event.remove(engine, "before_cursor_execute", record)
+
+    assert len(listed["items"]) == 3
+    assert {row["ledger"]["phone_number"] for row in listed["items"]} == {"9899999999"}
+    assert {row["ledger_phone"] for row in listed["items"]} == {"9000000000"}
+    # The customers load with the page, not one query per quotation.
+    buyer_selects = [s for s in statements if "FROM buyers" in s]
+    assert len(buyer_selects) == 1, buyer_selects
 
 
 def test_unknown_id_is_not_found(setup):
